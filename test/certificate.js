@@ -92,7 +92,7 @@ function requestCertificate(host, port, provider) {
 
 // Docker run --name=dnscrypt-server -p 443:443/udp -p 443:443/tcp --ulimit nofile=90000:90000 --restart=unless-stopped -v ${PWD}/keys:/opt/encrypted-dns/etc/keys jedisct1/dnscrypt-server init -N example.com -E 192.168.1.1:443
 
-test('should parse', { timeout: 10_000 }, async () => {
+test('should parse', { skip: true, timeout: 10_000 }, async () => {
   const certificates = await requestCertificate(
     '9.9.9.10',
     8443,
