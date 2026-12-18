@@ -1,20 +1,37 @@
 'use strict';
 
+const assert = require('node:assert');
+const test = require('node:test');
 const UDPClient = require('../src/transport/udp-client');
 const { Session } = require('../src/session');
 
-describe('udp client', () => {
-  test('should work', (done) => {
-    const session = new Session(4e3);
-    const client = new UDPClient({
-      session,
-    });
+test('should work', { timeout: 10_000 }, async () => {
+  const session = new Session();
+  const client = new UDPClient({
+    session,
+  });
 
+  await new Promise((resolve, reject) => {
     client.open((error) => {
-      expect(error).toBeFalsy();
-      expect(session.certificate).not.toBeNull();
+      if (error) {
+        reject(error);
+        return;
+      }
 
-      client.close(done);
+      try {
+        assert.notStrictEqual(session.certificate, null);
+      } catch (error_) {
+        reject(error_);
+        return;
+      }
+
+      client.close((closeError) => {
+        if (closeError) {
+          reject(closeError);
+        } else {
+          resolve();
+        }
+      });
     });
   });
 });

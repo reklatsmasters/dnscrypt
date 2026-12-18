@@ -1,37 +1,71 @@
 'use strict';
 
-const net = require('net');
+const assert = require('node:assert');
+const net = require('node:net');
+const { after, before, describe, it } = require('node:test');
 const TCPSocket = require('../src/transport/tcp-socket');
 
 describe('tcp socket', () => {
   const target = net.createServer();
 
-  beforeAll((done) => {
-    target.once('error', done);
-    target.listen(0, 'localhost', done);
+  before(async () => {
+    await new Promise((resolve, reject) => {
+      target.once('error', reject);
+      target.listen(0, 'localhost', () => {
+        target.off('error', reject);
+        resolve();
+      });
+    });
   });
 
-  afterAll((done) => {
-    target.close(done);
+  after(async () => {
+    await new Promise((resolve, reject) => {
+      target.close((error) => {
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      });
+    });
   });
 
-  it('should work', (done) => {
-    expect.assertions(2);
-
+  it('should work', async () => {
     const socket = new TCPSocket(target.address());
     const data = Buffer.allocUnsafe(10);
 
-    target.once('connection', (connection) => {
-      connection.once('data', (message) => {
-        expect(message).toEqual(data);
-        done();
+    const received = new Promise((resolve, reject) => {
+      target.once('connection', (connection) => {
+        connection.once('data', (message) => {
+          try {
+            assert.deepStrictEqual(message, data);
+          } catch (error) {
+            reject(error);
+            return;
+          }
+
+          resolve();
+        });
       });
     });
 
-    socket.write(data, (error) => {
-      expect(error).toBeFalsy();
+    const written = new Promise((resolve, reject) => {
+      socket.write(data, (error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
 
-      socket.close();
+        socket.close((closeError) => {
+          if (closeError) {
+            reject(closeError);
+          } else {
+            resolve();
+          }
+        });
+      });
     });
+
+    await Promise.all([received, written]);
   });
 });

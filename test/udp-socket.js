@@ -1,36 +1,70 @@
 'use strict';
 
-const dgram = require('dgram');
+const assert = require('node:assert');
+const dgram = require('node:dgram');
+const { after, before, describe, it } = require('node:test');
 const UDPSocket = require('../src/transport/udp-socket');
 
 describe('udp socket', () => {
   const target = dgram.createSocket('udp4');
 
-  beforeAll((done) => {
-    target.once('error', done);
-    target.bind(0, 'localhost', done);
+  before(async () => {
+    await new Promise((resolve, reject) => {
+      target.once('error', reject);
+      target.bind(0, 'localhost', () => {
+        target.off('error', reject);
+        resolve();
+      });
+    });
   });
 
-  afterAll((done) => {
-    target.close(done);
+  after(async () => {
+    await new Promise((resolve) => {
+      target.close(resolve);
+    });
   });
 
-  it('should work', (done) => {
-    expect.assertions(3);
-
+  it('should work', async () => {
     const socket = new UDPSocket(target.address());
     const data = Buffer.allocUnsafe(10);
 
-    socket.write(data, (error, bytes) => {
-      expect(error).toBeFalsy();
-      expect(bytes).toEqual(data.length);
+    const received = new Promise((resolve, reject) => {
+      target.once('message', (message) => {
+        try {
+          assert.deepStrictEqual(message, data);
+        } catch (error) {
+          reject(error);
+          return;
+        }
 
-      socket.close();
+        resolve();
+      });
     });
 
-    target.once('message', (message) => {
-      expect(message).toEqual(data);
-      done();
+    const sent = new Promise((resolve, reject) => {
+      socket.write(data, (error, bytes) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        try {
+          assert.strictEqual(bytes, data.length);
+        } catch (error_) {
+          reject(error_);
+          return;
+        }
+
+        socket.close((closeError) => {
+          if (closeError) {
+            reject(closeError);
+          } else {
+            resolve();
+          }
+        });
+      });
     });
+
+    await Promise.all([sent, received]);
   });
 });

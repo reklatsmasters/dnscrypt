@@ -1,252 +1,95 @@
 'use strict';
 
-jest.mock('../src/dnscrypt');
-jest.mock('dnsstamp', () => ({
-  DNSStamp: {
-    parse: (x) => x,
-  },
-}));
+const assert = require('node:assert');
+const { describe, test } = require('node:test');
 
-const DNSCrypt = require('../src/dnscrypt');
-const dnscrypt = require('..');
-const { DEFAULT_RESOLVER } = require('../src/session');
+class DNSCryptMock {
+  constructor() {
+    Object.assign(this, {
+      close() {},
+      resolve4: (host, options, callback) => callback(null, '1.2.3.4'),
+      resolve6: (host, options, callback) => callback(null, '2002::1'),
+      resolveCname: (host, callback) => callback(null, 'myhost.name'),
+      resolveNs: (host, callback) => callback(null, 'mynshost.name'),
+      resolvePtr: (host, callback) => callback(null, 'mynshost.name'),
+      resolveMx: (host, callback) => callback(null, 'mynshost.name'),
+      resolveSoa: (host, callback) => callback(null, 'mynshost.name'),
+      resolveSrv: (host, callback) => callback(null, 'mynshost.name'),
+      resolveTxt: (host, callback) => callback(null, 'mynshost.name'),
+      resolve: (host, rrtype, callback) => callback(null, 'mynshost.name'),
+    });
+  }
+}
+
+const dnscryptPath = require.resolve('../src/dnscrypt');
+require.cache[dnscryptPath] = {
+  id: dnscryptPath,
+  filename: dnscryptPath,
+  loaded: true,
+  exports: DNSCryptMock,
+  children: [],
+  paths: [],
+};
+
+const dnsstampPath = require.resolve('dnsstamp');
+require.cache[dnsstampPath] = {
+  id: dnsstampPath,
+  filename: dnsstampPath,
+  loaded: true,
+  exports: {
+    DNSStamp: {
+      parse: (value) => value,
+    },
+  },
+  children: [],
+  paths: [],
+};
+
+function loadModules() {
+  return {
+    dnscrypt: require('..'),
+    DEFAULT_RESOLVER: require('../src/session').DEFAULT_RESOLVER,
+  };
+}
+
+const { dnscrypt, DEFAULT_RESOLVER } = loadModules();
+
+const resolveCases = [
+  ['resolve4', '1.2.3.4'],
+  ['resolve6', '2002::1'],
+  ['resolveCname', 'myhost.name'],
+  ['resolveNs', 'mynshost.name'],
+  ['resolvePtr', 'mynshost.name'],
+  ['resolveMx', 'mynshost.name'],
+  ['resolveSoa', 'mynshost.name'],
+  ['resolveSrv', 'mynshost.name'],
+  ['resolveTxt', 'mynshost.name'],
+];
 
 describe('should resolve', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  describe('resolve4', () => {
-    const error = null;
-    const response = '1.2.3.4';
-
-    const resolve4 = jest
-      .fn()
-      .mockImplementation((host, options, callback) =>
-        callback(error, response),
-      );
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolve4,
-      }));
+  for (const [method, response] of resolveCases) {
+    describe(method, () => {
+      test('should work', async () => {
+        const addr = await dnscrypt[method]('example.com');
+        assert.strictEqual(addr, response);
+      });
     });
-
-    test('should work', async () => {
-      const addr = await dnscrypt.resolve4('example.com');
-      expect(addr).toBe(response);
-    });
-  });
-
-  describe('resolve6', () => {
-    const error = null;
-    const response = '2002::1';
-
-    const resolve6 = jest
-      .fn()
-      .mockImplementation((host, options, callback) =>
-        callback(error, response),
-      );
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolve6,
-      }));
-    });
-
-    test('should work', async () => {
-      const addr = await dnscrypt.resolve6('example.com');
-      expect(addr).toBe(response);
-    });
-  });
-
-  describe('resolveCname', () => {
-    const error = null;
-    const response = 'myhost.name';
-
-    const resolveCname = jest
-      .fn()
-      .mockImplementation((host, callback) => callback(error, response));
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolveCname,
-      }));
-    });
-
-    test('should work', async () => {
-      const addr = await dnscrypt.resolveCname('example.com');
-      expect(addr).toBe(response);
-    });
-  });
-
-  describe('resolveNs', () => {
-    const error = null;
-    const response = 'mynshost.name';
-
-    const resolveNs = jest
-      .fn()
-      .mockImplementation((host, callback) => callback(error, response));
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolveNs,
-      }));
-    });
-
-    test('should work', async () => {
-      const addr = await dnscrypt.resolveNs('example.com');
-      expect(addr).toBe(response);
-    });
-  });
-
-  describe('resolvePtr', () => {
-    const error = null;
-    const response = 'mynshost.name';
-
-    const resolvePtr = jest
-      .fn()
-      .mockImplementation((host, callback) => callback(error, response));
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolvePtr,
-      }));
-    });
-
-    test('should work', async () => {
-      const addr = await dnscrypt.resolvePtr('example.com');
-      expect(addr).toBe(response);
-    });
-  });
-
-  describe('resolveMx', () => {
-    const error = null;
-    const response = 'mynshost.name';
-
-    const resolveMx = jest
-      .fn()
-      .mockImplementation((host, callback) => callback(error, response));
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolveMx,
-      }));
-    });
-
-    test('should work', async () => {
-      const addr = await dnscrypt.resolveMx('example.com');
-      expect(addr).toBe(response);
-    });
-  });
-
-  describe('resolveSoa', () => {
-    const error = null;
-    const response = 'mynshost.name';
-
-    const resolveSoa = jest
-      .fn()
-      .mockImplementation((host, callback) => callback(error, response));
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolveSoa,
-      }));
-    });
-
-    test('should work', async () => {
-      const addr = await dnscrypt.resolveSoa('example.com');
-      expect(addr).toBe(response);
-    });
-  });
-
-  describe('resolveSrv', () => {
-    const error = null;
-    const response = 'mynshost.name';
-
-    const resolveSrv = jest
-      .fn()
-      .mockImplementation((host, callback) => callback(error, response));
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolveSrv,
-      }));
-    });
-
-    test('should work', async () => {
-      const addr = await dnscrypt.resolveSrv('example.com');
-      expect(addr).toBe(response);
-    });
-  });
-
-  describe('resolveTxt', () => {
-    const error = null;
-    const response = 'mynshost.name';
-
-    const resolveTxt = jest
-      .fn()
-      .mockImplementation((host, callback) => callback(error, response));
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolveTxt,
-      }));
-    });
-
-    test('should work', async () => {
-      const addr = await dnscrypt.resolveTxt('example.com');
-      expect(addr).toBe(response);
-    });
-  });
+  }
 
   describe('resolve', () => {
-    const error = null;
-    const response = 'mynshost.name';
-
-    const resolve = jest
-      .fn()
-      .mockImplementation((host, rrtype, callback) =>
-        callback(error, response),
-      );
-
-    beforeAll(() => {
-      DNSCrypt.mockImplementation(() => ({
-        close: jest.fn(),
-        once: jest.fn(),
-        resolve,
-      }));
-    });
-
     test('should work', async () => {
       const addr = await dnscrypt.resolve('example.com');
-      expect(addr).toBe(response);
+      assert.strictEqual(addr, 'mynshost.name');
     });
 
     test('should work with rrtype', async () => {
       const addr = await dnscrypt.resolve('example.com', 'A');
-      expect(addr).toBe(response);
+      assert.strictEqual(addr, 'mynshost.name');
     });
   });
 });
 
 test('getServers', () => {
   const response = dnscrypt.getServers();
-  expect(response).toStrictEqual([DEFAULT_RESOLVER]);
+  assert.deepStrictEqual(response, [DEFAULT_RESOLVER]);
 });

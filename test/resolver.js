@@ -1,143 +1,108 @@
 'use strict';
 
-jest.mock('../src/dnscrypt');
-jest.mock('dnsstamp', () => ({
-  DNSStamp: {
-    parse: (x) => x,
-  },
-}));
+const assert = require('node:assert');
+const { before, beforeEach, describe, test } = require('node:test');
 
-const DNSCrypt = require('../src/dnscrypt');
-const { createResolver } = require('..');
+const ownSdns = 'sdns://1a2b3c4d5e6f';
+let closeCalls = 0;
 
-describe('test custom resolver', () => {
-  let resolver;
+function close() {
+  closeCalls += 1;
+}
 
-  const resolve4 = jest
-    .fn()
-    .mockImplementation((host, options, callback) => callback(null, '1.2.3.4'));
-  const resolve6 = jest
-    .fn()
-    .mockImplementation((host, options, callback) => callback(null, '2002::1'));
-  const resolveCname = jest
-    .fn()
-    .mockImplementation((host, callback) =>
-      callback(null, 'cname.example.com'),
-    );
-  const resolveNs = jest
-    .fn()
-    .mockImplementation((host, callback) => callback(null, 'ns.example.com'));
-  const resolvePtr = jest
-    .fn()
-    .mockImplementation((host, callback) => callback(null, 'ptr.example.com'));
-  const resolveMx = jest
-    .fn()
-    .mockImplementation((host, callback) => callback(null, 'mx.example.com'));
-  const resolveSoa = jest
-    .fn()
-    .mockImplementation((host, callback) => callback(null, 'soa.example.com'));
-  const resolveSrv = jest
-    .fn()
-    .mockImplementation((host, callback) => callback(null, 'srv.example.com'));
-  const resolveTxt = jest
-    .fn()
-    .mockImplementation((host, callback) => callback(null, 'txt.example.com'));
-  const resolve = jest
-    .fn()
-    .mockImplementation((host, rrtype, callback) =>
-      callback(null, '1.example.com'),
-    );
-
-  const unref = jest.fn();
-  const close = jest.fn();
-  const setResolver = jest.fn();
-  const ownSdns = 'sdns://1a2b3c4d5e6f';
-
-  beforeAll(() => {
-    DNSCrypt.mockImplementation(() => ({
+class DNSCryptMock {
+  constructor() {
+    Object.assign(this, {
       session: {
         sdns: ownSdns,
       },
       close,
-      once: jest.fn(),
-      unref,
-      setResolver,
-      resolve4,
-      resolve6,
-      resolveCname,
-      resolveNs,
-      resolvePtr,
-      resolveMx,
-      resolveSoa,
-      resolveSrv,
-      resolveTxt,
-      resolve,
-    }));
+      resolve4: (host, options, callback) => callback(null, '1.2.3.4'),
+      resolve6: (host, options, callback) => callback(null, '2002::1'),
+      resolveCname: (host, callback) => callback(null, 'cname.example.com'),
+      resolveNs: (host, callback) => callback(null, 'ns.example.com'),
+      resolvePtr: (host, callback) => callback(null, 'ptr.example.com'),
+      resolveMx: (host, callback) => callback(null, 'mx.example.com'),
+      resolveSoa: (host, callback) => callback(null, 'soa.example.com'),
+      resolveSrv: (host, callback) => callback(null, 'srv.example.com'),
+      resolveTxt: (host, callback) => callback(null, 'txt.example.com'),
+      resolve: (host, rrtype, callback) => callback(null, '1.example.com'),
+    });
+  }
+}
 
+const dnscryptPath = require.resolve('../src/dnscrypt');
+require.cache[dnscryptPath] = {
+  id: dnscryptPath,
+  filename: dnscryptPath,
+  loaded: true,
+  exports: DNSCryptMock,
+  children: [],
+  paths: [],
+};
+
+const dnsstampPath = require.resolve('dnsstamp');
+require.cache[dnsstampPath] = {
+  id: dnsstampPath,
+  filename: dnsstampPath,
+  loaded: true,
+  exports: {
+    DNSStamp: {
+      parse: (value) => value,
+    },
+  },
+  children: [],
+  paths: [],
+};
+
+function loadModules() {
+  return {
+    createResolver: require('..').createResolver,
+  };
+}
+
+const { createResolver } = loadModules();
+
+const resolveCases = [
+  ['resolve4', '1.2.3.4'],
+  ['resolve6', '2002::1'],
+  ['resolveCname', 'cname.example.com'],
+  ['resolveNs', 'ns.example.com'],
+  ['resolvePtr', 'ptr.example.com'],
+  ['resolveMx', 'mx.example.com'],
+  ['resolveSoa', 'soa.example.com'],
+  ['resolveSrv', 'srv.example.com'],
+  ['resolveTxt', 'txt.example.com'],
+  ['resolve', '1.example.com'],
+];
+
+describe('test custom resolver', () => {
+  let resolver;
+
+  before(() => {
     resolver = createResolver();
   });
 
-  beforeEach(() => jest.clearAllMocks());
-
-  test('resolve4', async () => {
-    const response = await resolver.resolve4('example.com');
-    expect(response).toBe('1.2.3.4');
+  beforeEach(() => {
+    closeCalls = 0;
   });
 
-  test('resolve6', async () => {
-    const response = await resolver.resolve6('example.com');
-    expect(response).toBe('2002::1');
-  });
-
-  test('resolveCname', async () => {
-    const response = await resolver.resolveCname('example.com');
-    expect(response).toBe('cname.example.com');
-  });
-
-  test('resolveNs', async () => {
-    const response = await resolver.resolveNs('example.com');
-    expect(response).toBe('ns.example.com');
-  });
-
-  test('resolvePtr', async () => {
-    const response = await resolver.resolvePtr('example.com');
-    expect(response).toBe('ptr.example.com');
-  });
-
-  test('resolveMx', async () => {
-    const response = await resolver.resolveMx('example.com');
-    expect(response).toBe('mx.example.com');
-  });
-
-  test('resolveSoa', async () => {
-    const response = await resolver.resolveSoa('example.com');
-    expect(response).toBe('soa.example.com');
-  });
-
-  test('resolveSrv', async () => {
-    const response = await resolver.resolveSrv('example.com');
-    expect(response).toBe('srv.example.com');
-  });
-
-  test('resolveTxt', async () => {
-    const response = await resolver.resolveTxt('example.com');
-    expect(response).toBe('txt.example.com');
-  });
-
-  test('resolve', async () => {
-    const response = await resolver.resolve('example.com');
-    expect(response).toBe('1.example.com');
-  });
+  for (const [method, response] of resolveCases) {
+    test(method, async () => {
+      const result = await resolver[method]('example.com');
+      assert.strictEqual(result, response);
+    });
+  }
 
   test('close', () => {
     const rslv = createResolver();
     rslv.close();
 
-    expect(close).toBeCalled();
+    assert.strictEqual(closeCalls, 1);
   });
 
   test('getServers', () => {
     const sdns = resolver.getServers();
-    expect(sdns).toStrictEqual([ownSdns]);
+    assert.deepStrictEqual(sdns, [ownSdns]);
   });
 });

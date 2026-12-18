@@ -1,9 +1,49 @@
 'use strict';
 
+const assert = require('node:assert');
+const { describe, test } = require('node:test');
 const dgram = require('dgram');
 const packet = require('dns-packet');
 const nacl = require('tweetnacl');
 const { parse, validate } = require('../src/certificate');
+
+/**
+ * Convert a tweetnacl public key to a Buffer.
+ * @param {Uint8Array} publicKey
+ * @returns {Buffer}
+ */
+function publicKeyToBuffer(publicKey) {
+  return Buffer.from(
+    publicKey.buffer,
+    publicKey.byteOffset,
+    publicKey.byteLength,
+  );
+}
+
+/**
+ * Create a valid certificate with optional overrides.
+ * @param {Object} [overrides]
+ * @returns {Object}
+ */
+function createCertificate(overrides = {}) {
+  const { publicKey } = nacl.sign.keyPair();
+  const pubkey = publicKeyToBuffer(publicKey);
+
+  return {
+    certMagic: Buffer.from('DNSC').readUInt32BE(),
+    minProtocol: 0,
+    esVersion: 1,
+    signature: null,
+    resolverPk: pubkey,
+    clientMagic: pubkey.subarray(0, 8),
+    serial: Math.trunc(Math.random() * 1e3),
+    ts: {
+      start: Math.trunc((Date.now() - 60e3) / 1e3),
+      end: Math.trunc((Date.now() + 60e3) / 1e3),
+    },
+    ...overrides,
+  };
+}
 
 /**
  * Get certificate.
@@ -52,7 +92,7 @@ function requestCertificate(host, port, provider) {
 
 // Docker run --name=dnscrypt-server -p 443:443/udp -p 443:443/tcp --ulimit nofile=90000:90000 --restart=unless-stopped -v ${PWD}/keys:/opt/encrypted-dns/etc/keys jedisct1/dnscrypt-server init -N example.com -E 192.168.1.1:443
 
-test('should parse', async () => {
+test('should parse', { timeout: 10_000 }, async () => {
   const certificates = await requestCertificate(
     '9.9.9.10',
     8443,
@@ -60,130 +100,78 @@ test('should parse', async () => {
   );
 
   const encodedCertificate = parse(certificates[0]);
-  expect(encodedCertificate).not.toBeNull();
+  assert.notStrictEqual(encodedCertificate, null);
 
-  expect(encodedCertificate.certMagic).toBeGreaterThan(0);
-  expect(encodedCertificate.esVersion).toBeGreaterThan(0);
-  expect(encodedCertificate.minProtocol).toBe(0);
-  expect(encodedCertificate.signature).toBeInstanceOf(Buffer);
-  expect(encodedCertificate.resolverPk).toBeInstanceOf(Buffer);
-  expect(encodedCertificate.clientMagic).toBeInstanceOf(Buffer);
-  expect(encodedCertificate.serial).toBeGreaterThan(0);
-  expect(encodedCertificate.ts.start).toBeLessThan(
-    Math.trunc(Date.now() / 1e3),
-  );
-  expect(encodedCertificate.ts.end).toBeGreaterThan(
-    Math.trunc(Date.now() / 1e3),
-  );
+  assert.ok(encodedCertificate.certMagic > 0);
+  assert.ok(encodedCertificate.esVersion > 0);
+  assert.strictEqual(encodedCertificate.minProtocol, 0);
+  assert.ok(encodedCertificate.signature instanceof Buffer);
+  assert.ok(encodedCertificate.resolverPk instanceof Buffer);
+  assert.ok(encodedCertificate.clientMagic instanceof Buffer);
+  assert.ok(encodedCertificate.serial > 0);
+  assert.ok(encodedCertificate.ts.start < Math.trunc(Date.now() / 1e3));
+  assert.ok(encodedCertificate.ts.end > Math.trunc(Date.now() / 1e3));
 });
 
 test('should not parse', () => {
   const cert = Buffer.allocUnsafe(10);
 
-  expect(parse(cert)).toBeNull();
-  expect(parse([cert])).toBeNull();
+  assert.strictEqual(parse(cert), null);
+  assert.strictEqual(parse([cert]), null);
 });
 
 describe('validate certificate', () => {
   test('check magic', () => {
-    const certificate = {
+    const certificate = createCertificate({
       certMagic: Buffer.from('DNSC').readUInt32BE() + 1,
-    };
+    });
 
-    expect(validate(certificate)).toBe(false);
+    assert.strictEqual(validate(certificate), false);
   });
 
   test('check protocol', () => {
-    const certificate = {
-      certMagic: Buffer.from('DNSC').readUInt32BE(),
+    const certificate = createCertificate({
       minProtocol: 1,
-    };
+    });
 
-    expect(validate(certificate)).toBe(false);
+    assert.strictEqual(validate(certificate), false);
   });
 
   test('check es version', () => {
-    const certificate = {
-      certMagic: Buffer.from('DNSC').readUInt32BE(),
-      minProtocol: 0,
+    const certificate = createCertificate({
       esVersion: 0,
-    };
+    });
 
-    expect(validate(certificate)).toBe(false);
+    assert.strictEqual(validate(certificate), false);
   });
 
   test('check pk', () => {
-    const { publicKey } = nacl.sign.keyPair();
-    const pubkey = Buffer.from(
-      publicKey.buffer,
-      publicKey.byteOffset,
-      publicKey.byteLength,
-    );
-
-    const certificate = {
-      certMagic: Buffer.from('DNSC').readUInt32BE(),
-      minProtocol: 0,
-      esVersion: 1,
-      signature: null,
-      resolverPk: pubkey,
+    const certificate = createCertificate({
       clientMagic: Buffer.allocUnsafe(8),
-      serial: Math.trunc(Math.random() * 1e3),
-      ts: {
-        start: Math.trunc((Date.now() - 60e3) / 1e3),
-        end: Math.trunc((Date.now() + 60e3) / 1e3),
-      },
-    };
+    });
 
-    expect(validate(certificate)).toBe(false);
+    assert.strictEqual(validate(certificate), false);
   });
 
   test('check ts', () => {
-    const { publicKey } = nacl.sign.keyPair();
-    const pubkey = Buffer.from(
-      publicKey.buffer,
-      publicKey.byteOffset,
-      publicKey.byteLength,
-    );
-
-    const certificate = {
-      certMagic: Buffer.from('DNSC').readUInt32BE(),
-      minProtocol: 0,
-      esVersion: 1,
-      signature: null,
-      resolverPk: pubkey,
-      clientMagic: pubkey.subarray(0, 8),
-      serial: Math.trunc(Math.random() * 1e3),
+    const certificate = createCertificate({
       ts: {
         start: Math.trunc((Date.now() + 60e3) / 1e3),
         end: Math.trunc((Date.now() - 60e3) / 1e3),
       },
-    };
+    });
 
-    expect(validate(certificate)).toBe(false);
+    assert.strictEqual(validate(certificate), false);
   });
 
   test('should be valid', () => {
     const { publicKey, secretKey } = nacl.sign.keyPair();
-    const pubkey = Buffer.from(
-      publicKey.buffer,
-      publicKey.byteOffset,
-      publicKey.byteLength,
-    );
+    const pubkey = publicKeyToBuffer(publicKey);
     const signature = Buffer.alloc(32 + 8 + 4 + 4 + 4);
-
-    const certificate = {
-      certMagic: Buffer.from('DNSC').readUInt32BE(),
-      minProtocol: 0,
-      esVersion: 1,
-      signature: null,
+    const certificate = createCertificate({
       resolverPk: pubkey,
       clientMagic: pubkey.subarray(0, 8),
-      serial: Math.trunc(Math.random() * 1e3),
-      ts: {
-        start: Math.trunc((Date.now() - 60e3) / 1e3),
-        end: Math.trunc((Date.now() + 60e3) / 1e3),
-      },
-    };
+    });
 
     certificate.resolverPk.copy(signature, 0);
     certificate.clientMagic.copy(signature, 32);
@@ -193,9 +181,8 @@ describe('validate certificate', () => {
 
     certificate.signature = nacl.sign.detached(signature, secretKey);
 
-    expect(publicKey.byteLength).toBe(32);
-    expect(certificate.signature.byteLength).toBe(64);
-
-    expect(validate(certificate, signature, pubkey)).toBe(true);
+    assert.strictEqual(publicKey.byteLength, 32);
+    assert.strictEqual(certificate.signature.byteLength, 64);
+    assert.strictEqual(validate(certificate, signature, pubkey), true);
   });
 });

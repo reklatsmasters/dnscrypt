@@ -1,13 +1,15 @@
 'use strict';
 
+const assert = require('node:assert');
+const { test } = require('node:test');
 const { TimedQueue } = require('../src/timed-queue');
 
 test('should add data', () => {
   const storage = new TimedQueue(1e3);
 
   storage.push(5);
-  expect(storage.queue.length).toBe(1);
-  expect(storage.timer).not.toBe(null);
+  assert.strictEqual(storage.queue.length, 1);
+  assert.notStrictEqual(storage.timer, null);
 
   clearTimeout(storage.timer);
 });
@@ -20,9 +22,9 @@ test('should drop data', () => {
   }
 
   const result = storage.drop((value) => value === 15);
-  expect(result).toBe(15);
-  expect(storage.queue.length).toEqual(2);
-  expect(storage.timer).not.toBe(null);
+  assert.strictEqual(result, 15);
+  assert.strictEqual(storage.queue.length, 2);
+  assert.notStrictEqual(storage.timer, null);
 
   clearTimeout(storage.timer);
 });
@@ -33,18 +35,18 @@ test('should drop last data', () => {
   storage.push(15);
 
   const result = storage.drop((value) => value === 15);
-  expect(result).toBe(15);
-  expect(storage.queue.length).toEqual(0);
-  expect(storage.timer).toBe(null);
+  assert.strictEqual(result, 15);
+  assert.strictEqual(storage.queue.length, 0);
+  assert.strictEqual(storage.timer, null);
 });
 
 test('should drop unknown data', () => {
   const storage = new TimedQueue(1e3);
 
   const result = storage.drop((value) => value === 15);
-  expect(result).toBe(undefined);
-  expect(storage.queue.length).toEqual(0);
-  expect(storage.timer).toBe(null);
+  assert.strictEqual(result, undefined);
+  assert.strictEqual(storage.queue.length, 0);
+  assert.strictEqual(storage.timer, null);
 });
 
 test('should clear', () => {
@@ -55,38 +57,39 @@ test('should clear', () => {
   }
 
   const result = storage.clear();
-  expect(storage.queue.length).toEqual(0);
-  expect(storage.timer).toBe(null);
-  expect(result).toEqual([4, 8]);
+  assert.strictEqual(storage.queue.length, 0);
+  assert.strictEqual(storage.timer, null);
+  assert.deepStrictEqual(result, [4, 8]);
 });
 
-test('should handle time outs', (done) => {
-  expect.assertions(4);
-
+test('should handle time outs', async () => {
   const storage = new TimedQueue(1e3);
-  const callback = jest.fn();
+  const calls = [];
 
-  storage.on('timeout', callback);
+  storage.on('timeout', (...timeoutArguments) => calls.push(timeoutArguments));
   storage.push(4);
 
   setTimeout(() => {
     storage.push(8);
   }, 300);
 
-  setTimeout(() => {
-    expect(callback).toBeCalledTimes(1);
-    expect(callback).toBeCalledWith(4);
-    expect(storage.queue.length).toEqual(1);
-    expect(storage.timer).not.toBe(null);
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1010);
+  });
 
-    done();
-  }, 1010);
+  assert.strictEqual(calls.length, 1);
+  assert.deepStrictEqual(calls[0], [4]);
+  assert.strictEqual(storage.queue.length, 1);
+  assert.notStrictEqual(storage.timer, null);
+
+  storage.clear();
 });
 
 test('test predicate', () => {
   const storage = new TimedQueue(1e3);
 
-  expect(() => storage.drop(null)).toThrowError(
-    'Argument "predicate" should be a function',
+  assert.throws(
+    () => storage.drop(null),
+    /Argument "predicate" should be a function/,
   );
 });

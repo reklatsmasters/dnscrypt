@@ -1,19 +1,21 @@
 'use strict';
 
+const assert = require('node:assert');
+const { test } = require('node:test');
 const { padLength, padRight, unpadRight } = require('../src/utils');
 
 test('pad length', () => {
-  expect(padLength(Buffer.allocUnsafe(5), 5, 5)).toBe(0);
-  expect(padLength(Buffer.allocUnsafe(5), 5, 9)).toBe(4);
-  expect(padLength(Buffer.allocUnsafe(11), 5, 2)).toBe(4);
+  assert.strictEqual(padLength(Buffer.allocUnsafe(5), 5, 5), 0);
+  assert.strictEqual(padLength(Buffer.allocUnsafe(5), 5, 9), 4);
+  assert.strictEqual(padLength(Buffer.allocUnsafe(11), 5, 2), 4);
 });
 
 test('pad right', () => {
   const buf = Buffer.allocUnsafe(5);
 
-  expect(padRight(buf, 5, 5)).toBe(buf);
-  expect(padRight(buf, 5, 9).length).toBe(buf.length + 4);
-  expect(padRight(buf, 5, 9)).not.toBe(buf);
+  assert.strictEqual(padRight(buf, 5, 5), buf);
+  assert.strictEqual(padRight(buf, 5, 9).length, buf.length + 4);
+  assert.notStrictEqual(padRight(buf, 5, 9), buf);
 });
 
 test('unpad right', () => {
@@ -21,8 +23,8 @@ test('unpad right', () => {
   buf[8] = 0x80;
   buf[9] = 0;
 
-  expect(unpadRight(buf)).toEqual(buf.subarray(0, 8));
+  assert.deepStrictEqual(unpadRight(buf), buf.subarray(0, 8));
 
   const buf2 = Buffer.alloc(10, 1);
-  expect(unpadRight(buf2)).toBe(buf2);
+  assert.strictEqual(unpadRight(buf2), buf2);
 });
