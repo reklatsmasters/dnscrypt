@@ -1,11 +1,10 @@
 # dnscrypt
 [![stability-unstable](https://img.shields.io/badge/stability-unstable-yellow.svg)](https://github.com/emersion/stability-badges#unstable)
-[![Build Status](https://travis-ci.com/reklatsmasters/dnscrypt.svg?token=u7sXsR3bTvzyLs6vq3CD&branch=master)](https://travis-ci.com/reklatsmasters/dnscrypt)
+[![CI](https://github.com/ReklatsMasters/dnscrypt/actions/workflows/ci.yml/badge.svg)](https://github.com/ReklatsMasters/dnscrypt/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dnscrypt.svg)](https://npmjs.org/package/dnscrypt)
 [![node](https://img.shields.io/node/v/dnscrypt.svg)](https://npmjs.org/package/dnscrypt)
 [![license](https://img.shields.io/npm/l/dnscrypt.svg)](https://npmjs.org/package/dnscrypt)
 [![downloads](https://img.shields.io/npm/dm/dnscrypt.svg)](https://npmjs.org/package/dnscrypt)
-[![Coverage Status](https://coveralls.io/repos/github/reklatsmasters/dnscrypt/badge.svg?branch=master)](https://coveralls.io/github/reklatsmasters/dnscrypt?branch=master)
 
 <p align='center'>
   <img src='dnscrypt.png' width='350' alt='dnscrypt logo' />
