@@ -40,7 +40,7 @@ class TimedQueue extends Emitter {
     uset.add(this.queue, {
       data,
       timeout: Date.now() + this.ms,
-      _index: 0, // required for `unordered-set`
+      _index: 0, // Required for `unordered-set`
     });
 
     if (this.timer === null) {
@@ -79,7 +79,7 @@ class TimedQueue extends Emitter {
    * @returns {Object[]}
    */
   clear() {
-    const queue = this.queue.slice();
+    const queue = [...this.queue];
     this.queue.length = 0;
 
     if (this.timer !== null) {
@@ -103,16 +103,16 @@ class TimedQueue extends Emitter {
     const removed = [];
     const now = Date.now();
 
-    this.queue.forEach((item) => {
+    for (const item of this.queue) {
       if (item.timeout <= now) {
         removed.push(item);
         this.emit('timeout', item.data);
       }
-    });
+    }
 
-    removed.forEach((item) => uset.remove(this.queue, item));
+    for (const item of removed) uset.remove(this.queue, item);
 
-    if (this.queue.length !== 0) {
+    if (this.queue.length > 0) {
       this.reset();
     }
   }

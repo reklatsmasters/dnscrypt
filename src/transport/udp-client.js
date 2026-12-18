@@ -2,11 +2,11 @@
 
 const nanoresource = require('nanoresource/emitter');
 const dns = require('dns-packet');
-const UDPSocket = require('./udp-socket');
 const { validateCertificate } = require('../certificate');
 const secure = require('../secure');
 const { TimedQueue } = require('../timed-queue');
 const { AsyncQuery, random } = require('../utils');
+const UDPSocket = require('./udp-socket');
 
 /**
  * @typedef {Object} UDPClientOptions
@@ -38,7 +38,7 @@ module.exports = class UDPClient extends nanoresource {
    */
   _open(callback) {
     const packet = {
-      id: random(1, 0xffff),
+      id: random(1, 0xff_ff),
       type: 'query',
       questions: [
         {
@@ -48,9 +48,9 @@ module.exports = class UDPClient extends nanoresource {
       ],
     };
 
-    this._certificate(packet, (err, certificate) => {
-      if (err) {
-        this.socket.close(() => callback(err));
+    this._certificate(packet, (error, certificate) => {
+      if (error) {
+        this.socket.close(() => callback(error));
         return;
       }
 
@@ -93,7 +93,7 @@ module.exports = class UDPClient extends nanoresource {
 
       try {
         response = dns.decode(data);
-      } catch (_) {
+      } catch {
         return;
       }
 
@@ -116,10 +116,10 @@ module.exports = class UDPClient extends nanoresource {
     };
 
     this.socket.on('data', onmessage);
-    this.socket.write(packet, (err) => {
-      if (err) {
+    this.socket.write(packet, (error) => {
+      if (error) {
         cleanup(this);
-        return this.inactive(callback, err);
+        return this.inactive(callback, error);
       }
     });
 
@@ -147,25 +147,24 @@ module.exports = class UDPClient extends nanoresource {
       throw new TypeError('Argument "callback" must be a Function');
     }
 
+    // eslint-disable-next-line no-bitwise
     let flags = dns.RECURSION_DESIRED | dns.RECURSION_AVAILABLE;
     let rrtype;
 
     if (typeof options === 'string') {
       rrtype = options;
-    } else if (options != null && typeof options === 'object') {
+    } else if (options !== null && typeof options === 'object') {
       if (typeof options.rrtype === 'string') {
-        // eslint-disable-next-line prefer-destructuring
         rrtype = options.rrtype;
       }
 
       if (typeof options.flags === 'number') {
-        // eslint-disable-next-line prefer-destructuring
         flags = options.flags;
       }
     }
 
     const query = dns.encode({
-      id: random(1, 0xffff),
+      id: random(1, 0xff_ff),
       type: 'query',
       flags,
       questions: [
@@ -176,9 +175,9 @@ module.exports = class UDPClient extends nanoresource {
       ],
     });
 
-    this.open((err) => {
-      if (err) {
-        return callback(err);
+    this.open((error) => {
+      if (error) {
+        return callback(error);
       }
 
       if (!this.active(callback)) {
@@ -194,8 +193,8 @@ module.exports = class UDPClient extends nanoresource {
           const answer = dns.decode(response);
 
           return this.inactive(callback, null, answer);
-        } catch (error2) {
-          return this.inactive(callback, error2);
+        } catch (error_) {
+          return this.inactive(callback, error_);
         }
       });
     });
@@ -216,9 +215,9 @@ module.exports = class UDPClient extends nanoresource {
       return;
     }
 
-    this.socket.write(request.message, (err) => {
-      if (err) {
-        return callback(err);
+    this.socket.write(request.message, (error) => {
+      if (error) {
+        return callback(error);
       }
 
       this.queue.push(new AsyncQuery(request, callback));
@@ -240,16 +239,18 @@ module.exports = class UDPClient extends nanoresource {
 
       try {
         response = secure.decode(data);
-      } catch (_) {
+      } catch {
         return;
       }
 
       /** @type {AsyncQuery} */
       const box = this.queue.drop(
-        (asyncQuery) => Buffer.compare(response.clientNonce, asyncQuery.query.clientNonce) === 0
+        (asyncQuery) =>
+          Buffer.compare(response.clientNonce, asyncQuery.query.clientNonce) ===
+          0,
       );
 
-      if (box == null) {
+      if (box === null || box === undefined) {
         return;
       }
 

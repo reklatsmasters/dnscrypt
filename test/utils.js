@@ -21,7 +21,7 @@ test('unpad right', () => {
   buf[8] = 0x80;
   buf[9] = 0;
 
-  expect(unpadRight(buf)).toEqual(buf.slice(0, 8));
+  expect(unpadRight(buf)).toEqual(buf.subarray(0, 8));
 
   const buf2 = Buffer.alloc(10, 1);
   expect(unpadRight(buf2)).toBe(buf2);

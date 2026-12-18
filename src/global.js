@@ -76,7 +76,7 @@ module.exports = {
  * @returns {Function}
  */
 function createCallback(resolver, callback) {
-  return function _callback(error, data) {
+  return (error, data) => {
     resolver.close();
 
     if (error) {

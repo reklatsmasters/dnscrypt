@@ -1,6 +1,7 @@
 'use strict';
 
-const isLegalPort = (port) => typeof port === 'number' && port > 0 && port < 0xffff;
+const isLegalPort = (port) =>
+  typeof port === 'number' && port > 0 && port < 0xff_ff;
 
 /**
  * Calculate padding for the buffer using the multiplier.
@@ -50,7 +51,7 @@ function padRight(buf, mul, min) {
  */
 function unpadRight(buf) {
   const i = buf.lastIndexOf(0x80);
-  return i === -1 ? buf : buf.slice(0, i);
+  return i === -1 ? buf : buf.subarray(0, i);
 }
 
 /**
@@ -97,9 +98,8 @@ class AsyncQuery {
  */
 function random(minimum, maximum) {
   if (maximum === undefined) {
-    // eslint-disable-next-line no-param-reassign
     maximum = minimum;
-    // eslint-disable-next-line no-param-reassign
+
     minimum = 0;
   }
 

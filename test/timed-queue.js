@@ -15,12 +15,12 @@ test('should add data', () => {
 test('should drop data', () => {
   const storage = new TimedQueue(1e3);
 
-  storage.push(4);
-  storage.push(8);
-  storage.push(15);
+  for (const value of [4, 8, 15]) {
+    storage.push(value);
+  }
 
-  const res = storage.drop(value => value === 15);
-  expect(res).toBe(15);
+  const result = storage.drop((value) => value === 15);
+  expect(result).toBe(15);
   expect(storage.queue.length).toEqual(2);
   expect(storage.timer).not.toBe(null);
 
@@ -32,8 +32,8 @@ test('should drop last data', () => {
 
   storage.push(15);
 
-  const res = storage.drop(value => value === 15);
-  expect(res).toBe(15);
+  const result = storage.drop((value) => value === 15);
+  expect(result).toBe(15);
   expect(storage.queue.length).toEqual(0);
   expect(storage.timer).toBe(null);
 });
@@ -41,8 +41,8 @@ test('should drop last data', () => {
 test('should drop unknown data', () => {
   const storage = new TimedQueue(1e3);
 
-  const res = storage.drop(value => value === 15);
-  expect(res).toBe(undefined);
+  const result = storage.drop((value) => value === 15);
+  expect(result).toBe(undefined);
   expect(storage.queue.length).toEqual(0);
   expect(storage.timer).toBe(null);
 });
@@ -50,16 +50,17 @@ test('should drop unknown data', () => {
 test('should clear', () => {
   const storage = new TimedQueue(1e3);
 
-  storage.push(4);
-  storage.push(8);
+  for (const value of [4, 8]) {
+    storage.push(value);
+  }
 
-  const res = storage.clear();
+  const result = storage.clear();
   expect(storage.queue.length).toEqual(0);
   expect(storage.timer).toBe(null);
-  expect(res).toEqual([4, 8]);
+  expect(result).toEqual([4, 8]);
 });
 
-test('should handle time outs', done => {
+test('should handle time outs', (done) => {
   expect.assertions(4);
 
   const storage = new TimedQueue(1e3);
@@ -85,5 +86,7 @@ test('should handle time outs', done => {
 test('test predicate', () => {
   const storage = new TimedQueue(1e3);
 
-  expect(() => storage.drop(null)).toThrowError('Argument "predicate" should be a function');
+  expect(() => storage.drop(null)).toThrowError(
+    'Argument "predicate" should be a function',
+  );
 });

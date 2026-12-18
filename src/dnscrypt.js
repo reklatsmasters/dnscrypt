@@ -1,6 +1,7 @@
 'use strict';
 
 const Emitter = require('events');
+const RuntimeProcess = require('process');
 const rrtypes = require('dns-packet/types');
 const { Session } = require('./session');
 const UDPClient = require('./transport/udp-client');
@@ -28,7 +29,10 @@ module.exports = class DNSCrypt extends Emitter {
       this.session.queryTimeout = options.timeout;
     }
 
-    if (typeof options.sdns === 'string' && options.sdns.startsWith('sdns://')) {
+    if (
+      typeof options.sdns === 'string' &&
+      options.sdns.startsWith('sdns://')
+    ) {
       this.session.setResolver(options.sdns);
     }
 
@@ -57,17 +61,17 @@ module.exports = class DNSCrypt extends Emitter {
     const type = upper(rrtype);
 
     if (rrtypes.toType(rrtype) === 0) {
-      throw new TypeError(`The value "${rrtype}" is invalid for option "rrtype"`);
+      throw new TypeError(
+        `The value "${rrtype}" is invalid for option "rrtype"`,
+      );
     }
 
     if (typeof noFilter === 'function') {
-      // eslint-disable-next-line no-param-reassign
       callback = noFilter;
-      // eslint-disable-next-line no-param-reassign
+
       noFilter = false;
     } else {
-      // eslint-disable-next-line no-param-reassign
-      noFilter = !!noFilter;
+      noFilter = Boolean(noFilter);
     }
 
     /**
@@ -76,12 +80,14 @@ module.exports = class DNSCrypt extends Emitter {
      */
     function prepare(reply) {
       if (reply.answers.length === 0) {
-        process.nextTick(callback, new Error('No data'));
+        RuntimeProcess.nextTick(callback, new Error('No data'));
         return;
       }
 
-      const answers = noFilter ? reply.answers : filterAnswers(reply, type, host);
-      process.nextTick(callback, null, answers);
+      const answers = noFilter
+        ? reply.answers
+        : filterAnswers(reply, type, host);
+      RuntimeProcess.nextTick(callback, null, answers);
     }
 
     this.client.lookup(host, type, (error, response) => {
@@ -93,14 +99,14 @@ module.exports = class DNSCrypt extends Emitter {
       if (response.flag_tc) {
         const tcpclient = new TCPClient({ session: this.session });
 
-        tcpclient.lookup(host, type, (err, res) => {
+        tcpclient.lookup(host, type, (error_, result) => {
           tcpclient.close();
 
-          if (err) {
-            return process.nextTick(callback, err);
+          if (error_) {
+            return RuntimeProcess.nextTick(callback, error_);
           }
 
-          prepare(res);
+          prepare(result);
         });
 
         return;
@@ -120,9 +126,8 @@ module.exports = class DNSCrypt extends Emitter {
    */
   resolveAddress(hostname, rrtype, options, callback) {
     if (typeof options === 'function') {
-      // eslint-disable-next-line no-param-reassign
       callback = options;
-      // eslint-disable-next-line no-param-reassign
+
       options = { ttl: false };
     }
 
@@ -131,13 +136,12 @@ module.exports = class DNSCrypt extends Emitter {
         return callback(error);
       }
 
-      let addresses;
-
-      if (options.ttl) {
-        addresses = answers.map((answer) => ({ address: answer.data, ttl: answer.ttl }));
-      } else {
-        addresses = answers.map((answer) => answer.data);
-      }
+      const addresses = options.ttl
+        ? answers.map((answer) => ({
+            address: answer.data,
+            ttl: answer.ttl,
+          }))
+        : answers.map((answer) => answer.data);
 
       callback(null, addresses);
     });
@@ -177,7 +181,7 @@ module.exports = class DNSCrypt extends Emitter {
 
       callback(
         null,
-        answers.map((answer) => answer.data)
+        answers.map((answer) => answer.data),
       );
     });
   }
@@ -196,7 +200,7 @@ module.exports = class DNSCrypt extends Emitter {
 
       callback(
         null,
-        answers.map((answer) => answer.data)
+        answers.map((answer) => answer.data),
       );
     });
   }
@@ -215,7 +219,7 @@ module.exports = class DNSCrypt extends Emitter {
 
       callback(
         null,
-        answers.map((answer) => answer.data)
+        answers.map((answer) => answer.data),
       );
     });
   }
@@ -237,7 +241,10 @@ module.exports = class DNSCrypt extends Emitter {
         exchange,
       });
 
-      callback(null, answers.map((answer) => answer.data).map(mapper));
+      callback(
+        null,
+        answers.map((answer) => answer.data).map((item) => mapper(item)),
+      );
     });
   }
 
@@ -255,7 +262,7 @@ module.exports = class DNSCrypt extends Emitter {
 
       callback(
         null,
-        answers.map((answer) => answer.data)
+        answers.map((answer) => answer.data),
       );
     });
   }
@@ -279,7 +286,10 @@ module.exports = class DNSCrypt extends Emitter {
         minttl: minimum,
       });
 
-      callback(null, answers.map((answer) => answer.data).map(mapper));
+      callback(
+        null,
+        answers.map((answer) => answer.data).map((item) => mapper(item)),
+      );
     });
   }
 
@@ -297,7 +307,10 @@ module.exports = class DNSCrypt extends Emitter {
 
       const mapper = ({ target, ...srv }) => ({ name: target, ...srv });
 
-      callback(null, answers.map((answer) => answer.data).map(mapper));
+      callback(
+        null,
+        answers.map((answer) => answer.data).map((item) => mapper(item)),
+      );
     });
   }
 
@@ -315,7 +328,7 @@ module.exports = class DNSCrypt extends Emitter {
 
       callback(
         null,
-        answers.map((answer) => [answer.data.toString()])
+        answers.map((answer) => [answer.data.toString()]),
       );
     });
   }
@@ -329,39 +342,60 @@ module.exports = class DNSCrypt extends Emitter {
    */
   resolve(hostname, rrtype, callback) {
     switch (rrtype) {
-      case 'A':
+      case 'A': {
         this.resolve4(hostname, callback);
         return;
-      case 'AAAA':
+      }
+
+      case 'AAAA': {
         this.resolve6(hostname, callback);
         return;
-      case 'CNAME':
+      }
+
+      case 'CNAME': {
         this.resolveCname(hostname, callback);
         return;
-      case 'MX':
+      }
+
+      case 'MX': {
         this.resolveMx(hostname, callback);
         return;
-      case 'NS':
+      }
+
+      case 'NS': {
         this.resolveNs(hostname, callback);
         return;
-      case 'PTR':
+      }
+
+      case 'PTR': {
         this.resolvePtr(hostname, callback);
         return;
-      case 'SOA':
+      }
+
+      case 'SOA': {
         this.resolveSoa(hostname, callback);
         return;
-      case 'SRV':
+      }
+
+      case 'SRV': {
         this.resolveSrv(hostname, callback);
         return;
-      case 'TXT':
+      }
+
+      case 'TXT': {
         this.resolveTxt(hostname, callback);
         return;
-      default:
+      }
+
+      default: {
         break;
+      }
     }
 
     if (rrtypes.toType(rrtype) === 0) {
-      throw new TypeError(`The value "${rrtype}" is invalid for option "rrtype"`);
+      throw new TypeError(
+        `The value "${rrtype}" is invalid for option "rrtype"`,
+      );
     }
 
     this.lookup(hostname, rrtype, true, callback);
@@ -383,6 +417,8 @@ function noop() {}
 function filterAnswers(response, type, host) {
   return response.answers.filter(
     (answer) =>
-      upper(answer.type) === type && lower(answer.name) === host && upper(answer.class) === 'IN'
+      upper(answer.type) === type &&
+      lower(answer.name) === host &&
+      upper(answer.class) === 'IN',
   );
 }

@@ -2,10 +2,10 @@
 
 const nanoresource = require('nanoresource/emitter');
 const dns = require('dns-packet');
-const TCPSocket = require('./tcp-socket');
 const { AsyncQuery, random } = require('../utils');
 const secure = require('../secure');
 const { TimedQueue } = require('../timed-queue');
+const TCPSocket = require('./tcp-socket');
 
 /**
  * @typedef {Object} TCPClientOptions
@@ -55,14 +55,17 @@ module.exports = class TCPClient extends nanoresource {
    */
   _open(callback) {
     // Certificate got by UDP.
-    if (this.session.certificate == null) {
+    if (
+      this.session.certificate === null ||
+      this.session.certificate === undefined
+    ) {
       callback(new Error('Missing certificate'));
       return;
     }
 
-    this.socket.open((err) => {
-      if (err) {
-        callback(err);
+    this.socket.open((error) => {
+      if (error) {
+        callback(error);
         return;
       }
 
@@ -82,8 +85,15 @@ module.exports = class TCPClient extends nanoresource {
       this._chunks.push(data);
       this._chunksLength += data.length;
 
-      if (this._packetSize === 0 && this._chunksLength >= 2 && this._chunks.length > 0) {
-        const chunk = this._chunks[0].length >= 2 ? this._chunks[0] : Buffer.concat(this._chunks);
+      if (
+        this._packetSize === 0 &&
+        this._chunksLength >= 2 &&
+        this._chunks.length > 0
+      ) {
+        const chunk =
+          this._chunks[0].length >= 2
+            ? this._chunks[0]
+            : Buffer.concat(this._chunks);
         this._packetSize = chunk.readUInt16BE(0);
       }
 
@@ -91,7 +101,10 @@ module.exports = class TCPClient extends nanoresource {
         return;
       }
 
-      const packet = Buffer.concat(this._chunks).slice(2, this._packetSize + 2);
+      const packet = Buffer.concat(this._chunks).subarray(
+        2,
+        this._packetSize + 2,
+      );
       this.emit('encryptedPacket', packet);
     });
 
@@ -100,17 +113,19 @@ module.exports = class TCPClient extends nanoresource {
 
       try {
         response = secure.decode(encryptedPacket);
-      } catch (_) {
-        console.error('decrypt error', _);
+      } catch (error) {
+        console.error('decrypt error', error);
         return;
       }
 
       /** @type {AsyncQuery} */
       const box = this.queue.drop(
-        (asyncQuery) => Buffer.compare(response.clientNonce, asyncQuery.query.clientNonce) === 0
+        (asyncQuery) =>
+          Buffer.compare(response.clientNonce, asyncQuery.query.clientNonce) ===
+          0,
       );
 
-      if (box == null) {
+      if (box === null || box === undefined) {
         return;
       }
 
@@ -143,25 +158,24 @@ module.exports = class TCPClient extends nanoresource {
       throw new TypeError('Argument "callback" must be a Function');
     }
 
+    // eslint-disable-next-line no-bitwise
     let flags = dns.RECURSION_DESIRED | dns.RECURSION_AVAILABLE;
     let rrtype;
 
     if (typeof options === 'string') {
       rrtype = options;
-    } else if (options != null && typeof options === 'object') {
+    } else if (options !== null && typeof options === 'object') {
       if (typeof options.rrtype === 'string') {
-        // eslint-disable-next-line prefer-destructuring
         rrtype = options.rrtype;
       }
 
       if (typeof options.flags === 'number') {
-        // eslint-disable-next-line prefer-destructuring
         flags = options.flags;
       }
     }
 
     const query = dns.encode({
-      id: random(1, 0xffff),
+      id: random(1, 0xff_ff),
       type: 'query',
       flags,
       questions: [
@@ -172,9 +186,9 @@ module.exports = class TCPClient extends nanoresource {
       ],
     });
 
-    this.open((err) => {
-      if (err) {
-        return callback(err);
+    this.open((error) => {
+      if (error) {
+        return callback(error);
       }
 
       if (!this.active(callback)) {
@@ -190,8 +204,8 @@ module.exports = class TCPClient extends nanoresource {
           const answer = dns.decode(response);
 
           return this.inactive(callback, null, answer);
-        } catch (error2) {
-          return this.inactive(callback, error2);
+        } catch (error_) {
+          return this.inactive(callback, error_);
         }
       });
     });
@@ -206,7 +220,11 @@ module.exports = class TCPClient extends nanoresource {
     let request;
 
     try {
-      request = secure.encrypt(query, this.session.certificate, secure.PROTOCOL_TCP);
+      request = secure.encrypt(
+        query,
+        this.session.certificate,
+        secure.PROTOCOL_TCP,
+      );
     } catch (error) {
       callback(error);
       return;
@@ -216,9 +234,9 @@ module.exports = class TCPClient extends nanoresource {
     chunk.writeUInt16BE(request.message.length, 0);
     request.message.copy(chunk, 2);
 
-    this.socket.write(chunk, (err) => {
-      if (err) {
-        return callback(err);
+    this.socket.write(chunk, (error) => {
+      if (error) {
+        return callback(error);
       }
 
       this.queue.push(new AsyncQuery(request, callback));

@@ -3,7 +3,7 @@
 jest.mock('../src/dnscrypt');
 jest.mock('dnsstamp', () => ({
   DNSStamp: {
-    parse: x => x,
+    parse: (x) => x,
   },
 }));
 
@@ -13,16 +13,40 @@ const { createResolver } = require('..');
 describe('test custom resolver', () => {
   let resolver;
 
-  const resolve4 = jest.fn().mockImplementation((host, opts, cb) => cb(null, '1.2.3.4'));
-  const resolve6 = jest.fn().mockImplementation((host, opts, cb) => cb(null, '2002::1'));
-  const resolveCname = jest.fn().mockImplementation((host, cb) => cb(null, 'cname.example.com'));
-  const resolveNs = jest.fn().mockImplementation((host, cb) => cb(null, 'ns.example.com'));
-  const resolvePtr = jest.fn().mockImplementation((host, cb) => cb(null, 'ptr.example.com'));
-  const resolveMx = jest.fn().mockImplementation((host, cb) => cb(null, 'mx.example.com'));
-  const resolveSoa = jest.fn().mockImplementation((host, cb) => cb(null, 'soa.example.com'));
-  const resolveSrv = jest.fn().mockImplementation((host, cb) => cb(null, 'srv.example.com'));
-  const resolveTxt = jest.fn().mockImplementation((host, cb) => cb(null, 'txt.example.com'));
-  const resolve = jest.fn().mockImplementation((host, rrtype, cb) => cb(null, '1.example.com'));
+  const resolve4 = jest
+    .fn()
+    .mockImplementation((host, options, callback) => callback(null, '1.2.3.4'));
+  const resolve6 = jest
+    .fn()
+    .mockImplementation((host, options, callback) => callback(null, '2002::1'));
+  const resolveCname = jest
+    .fn()
+    .mockImplementation((host, callback) =>
+      callback(null, 'cname.example.com'),
+    );
+  const resolveNs = jest
+    .fn()
+    .mockImplementation((host, callback) => callback(null, 'ns.example.com'));
+  const resolvePtr = jest
+    .fn()
+    .mockImplementation((host, callback) => callback(null, 'ptr.example.com'));
+  const resolveMx = jest
+    .fn()
+    .mockImplementation((host, callback) => callback(null, 'mx.example.com'));
+  const resolveSoa = jest
+    .fn()
+    .mockImplementation((host, callback) => callback(null, 'soa.example.com'));
+  const resolveSrv = jest
+    .fn()
+    .mockImplementation((host, callback) => callback(null, 'srv.example.com'));
+  const resolveTxt = jest
+    .fn()
+    .mockImplementation((host, callback) => callback(null, 'txt.example.com'));
+  const resolve = jest
+    .fn()
+    .mockImplementation((host, rrtype, callback) =>
+      callback(null, '1.example.com'),
+    );
 
   const unref = jest.fn();
   const close = jest.fn();

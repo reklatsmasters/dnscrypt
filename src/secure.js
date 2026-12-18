@@ -10,12 +10,12 @@ const {
 const { padRight, unpadRight } = require('./utils');
 
 const MIN_QUERY_SIZE = 256;
-const SERV_MAGIC_HIGH = 0x7236666e;
-const SERV_MAGIC_LOW = 0x76576a38;
+const SERV_MAGIC_HIGH = 0x72_36_66_6e;
+const SERV_MAGIC_LOW = 0x76_57_6a_38;
 const { nonceLength } = nacl.box;
 const halfNonceLength = Math.trunc(nonceLength / 2);
 const minDNSPacketSize = 12 + 5;
-const headerLength = 8 + nonceLength; // magic + nonce
+const headerLength = 8 + nonceLength; // Magic + nonce
 const minResponseLength = headerLength + minDNSPacketSize;
 
 const EncryptedHeader = {
@@ -23,7 +23,7 @@ const EncryptedHeader = {
     high: uint32be,
     low: uint32be,
   },
-  nonce: buffer(nonceLength), // client (1/2) + server (1/2)
+  nonce: buffer(nonceLength), // Client (1/2) + server (1/2)
 };
 
 /**
@@ -40,7 +40,7 @@ class EncryptedQuery {
     this.message = message;
     this.sharedKey = sharedKey;
     this.nonce = nonce;
-    this.clientNonce = nonce.slice(0, halfNonceLength);
+    this.clientNonce = nonce.subarray(0, halfNonceLength);
   }
 }
 
@@ -56,7 +56,7 @@ class EncryptedAnswer {
   constructor(message, nonce) {
     this.message = message;
     this.nonce = nonce;
-    this.clientNonce = nonce.slice(0, halfNonceLength);
+    this.clientNonce = nonce.subarray(0, halfNonceLength);
   }
 }
 
@@ -81,7 +81,7 @@ function encrypt(query, certificate) {
   const nonce = Buffer.alloc(nonceLength);
   randomFillSync(nonce, 0, halfNonceLength);
 
-  const halfNonce = nonce.slice(0, halfNonceLength);
+  const halfNonce = nonce.subarray(0, halfNonceLength);
   const padded = padRight(query, 64, MIN_QUERY_SIZE);
 
   const sharedKey = nacl.box.before(certificate.resolverPk, secretKey);
@@ -99,9 +99,12 @@ function encrypt(query, certificate) {
 function parse(message) {
   const rstream = createDecode(message);
   const response = decode(rstream, EncryptedHeader);
-  const encrypted = rstream.slice();
+  const encrypted = message.subarray(headerLength);
 
-  if (response.magic.high !== SERV_MAGIC_HIGH && response.magic.low !== SERV_MAGIC_LOW) {
+  if (
+    response.magic.high !== SERV_MAGIC_HIGH &&
+    response.magic.low !== SERV_MAGIC_LOW
+  ) {
     throw new Error('Invalid magic header');
   }
 
@@ -115,8 +118,16 @@ function parse(message) {
  * @returns {Buffer}
  */
 function decrypt(query, answer) {
-  const padded = nacl.secretbox.open(answer.message, answer.nonce, query.sharedKey);
-  const bufview = Buffer.from(padded.buffer, padded.byteOffset, padded.byteLength);
+  const padded = nacl.secretbox.open(
+    answer.message,
+    answer.nonce,
+    query.sharedKey,
+  );
+  const bufview = Buffer.from(
+    padded.buffer,
+    padded.byteOffset,
+    padded.byteLength,
+  );
 
   return unpadRight(bufview);
 }

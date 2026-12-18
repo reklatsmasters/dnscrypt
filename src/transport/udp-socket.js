@@ -19,10 +19,10 @@ module.exports = class UDPSocket extends nanoresource {
    * @class {UDPSocket}
    * @param {UDPSocketOptions} opts
    */
-  constructor(opts = {}) {
+  constructor(options = {}) {
     super();
 
-    const { port, address, bindPort } = opts;
+    const { port, address, bindPort } = options;
 
     if (!isIP(address)) {
       throw new Error('Invalid ip address');
@@ -51,7 +51,7 @@ module.exports = class UDPSocket extends nanoresource {
 
     const connectHandler = () => {
       this.socket.removeListener('error', errorHandler);
-      this.socket.on('error', (err) => this.emit('error', err));
+      this.socket.on('error', (error) => this.emit('error', error));
       this.socket.on('message', (message) => this.emit('data', message));
 
       callback(null);
@@ -106,9 +106,9 @@ module.exports = class UDPSocket extends nanoresource {
         return;
       }
 
-      this.socket.send(data, 0, data.length, (err, bytes) => {
-        if (err) {
-          return this.inactive(callback, err);
+      this.socket.send(data, 0, data.length, (error_, bytes) => {
+        if (error_) {
+          return this.inactive(callback, error_);
         }
 
         this.inactive(callback, null, bytes);

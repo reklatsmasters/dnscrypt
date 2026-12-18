@@ -28,8 +28,8 @@ describe('tcp socket', () => {
       });
     });
 
-    socket.write(data, (err) => {
-      expect(err).toBeFalsy();
+    socket.write(data, (error) => {
+      expect(error).toBeFalsy();
 
       socket.close();
     });

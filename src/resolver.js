@@ -13,11 +13,11 @@ function setupPromise() {
   let callback;
 
   const promise = new Promise((resolve, reject) => {
-    callback = function promiseCallback(err, res) {
-      if (err) {
-        reject(err);
+    callback = (error, response) => {
+      if (error) {
+        reject(error);
       } else {
-        resolve(res);
+        resolve(response);
       }
     };
   });
@@ -66,18 +66,17 @@ class Resolver {
    */
   resolve(hostname, rrtype, callback) {
     if (typeof rrtype === 'function') {
-      callback = rrtype; // eslint-disable-line no-param-reassign
-      rrtype = 'A'; // eslint-disable-line no-param-reassign
+      callback = rrtype;
+      rrtype = 'A';
     }
 
     if (typeof rrtype !== 'string') {
-      rrtype = 'A'; // eslint-disable-line no-param-reassign
+      rrtype = 'A';
     }
 
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 
@@ -97,25 +96,24 @@ class Resolver {
    */
   resolve4(hostname, options, callback) {
     if (typeof options === 'function') {
-      callback = options; // eslint-disable-line no-param-reassign
-      options = { ttl: false }; // eslint-disable-line no-param-reassign
+      callback = options;
+      options = { ttl: false };
     }
 
-    if (typeof options === 'undefined') {
-      options = { ttl: false }; // eslint-disable-line no-param-reassign
+    if (options === undefined) {
+      options = { ttl: false };
     }
 
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 
     checkHostname(hostname);
     checkCallback(callback);
 
-    this.#dnscrypt.resolve4(hostname, { ttl: !!options.ttl }, callback);
+    this.#dnscrypt.resolve4(hostname, { ttl: Boolean(options.ttl) }, callback);
     return promise;
   }
 
@@ -128,25 +126,24 @@ class Resolver {
    */
   resolve6(hostname, options, callback) {
     if (typeof options === 'function') {
-      callback = options; // eslint-disable-line no-param-reassign
-      options = { ttl: false }; // eslint-disable-line no-param-reassign
+      callback = options;
+      options = { ttl: false };
     }
 
-    if (typeof options === 'undefined') {
-      options = { ttl: false }; // eslint-disable-line no-param-reassign
+    if (options === undefined) {
+      options = { ttl: false };
     }
 
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 
     checkHostname(hostname);
     checkCallback(callback);
 
-    this.#dnscrypt.resolve6(hostname, { ttl: !!options.ttl }, callback);
+    this.#dnscrypt.resolve6(hostname, { ttl: Boolean(options.ttl) }, callback);
     return promise;
   }
 
@@ -160,7 +157,6 @@ class Resolver {
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 
@@ -181,7 +177,6 @@ class Resolver {
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 
@@ -202,7 +197,6 @@ class Resolver {
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 
@@ -223,7 +217,6 @@ class Resolver {
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 
@@ -244,7 +237,6 @@ class Resolver {
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 
@@ -265,7 +257,6 @@ class Resolver {
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 
@@ -286,7 +277,6 @@ class Resolver {
     let promise;
 
     if (typeof callback !== 'function') {
-      // eslint-disable-next-line no-param-reassign
       ({ promise, callback } = setupPromise());
     }
 

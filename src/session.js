@@ -1,10 +1,11 @@
 'use strict';
 
 const Emitter = require('events');
-const dnsstamp = require('dnsstamp').DNSStamp;
+const RuntimeProcess = require('process');
 const debug = require('util').debuglog('dnscrypt');
+const dnsstamp = require('dnsstamp').DNSStamp;
 
-const { DNSCRYPT_RESOLVER } = process.env;
+const { DNSCRYPT_RESOLVER } = RuntimeProcess.env;
 
 // Default is quad9 - no-dnssec, no-log, no-filter resolver.
 const DEFAULT_RESOLVER =

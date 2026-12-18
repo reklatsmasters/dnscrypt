@@ -3,7 +3,7 @@
 jest.mock('../src/dnscrypt');
 jest.mock('dnsstamp', () => ({
   DNSStamp: {
-    parse: x => x,
+    parse: (x) => x,
   },
 }));
 
@@ -18,7 +18,11 @@ describe('should resolve', () => {
     const error = null;
     const response = '1.2.3.4';
 
-    const resolve4 = jest.fn().mockImplementation((host, opts, cb) => cb(error, response));
+    const resolve4 = jest
+      .fn()
+      .mockImplementation((host, options, callback) =>
+        callback(error, response),
+      );
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({
@@ -38,7 +42,11 @@ describe('should resolve', () => {
     const error = null;
     const response = '2002::1';
 
-    const resolve6 = jest.fn().mockImplementation((host, opts, cb) => cb(error, response));
+    const resolve6 = jest
+      .fn()
+      .mockImplementation((host, options, callback) =>
+        callback(error, response),
+      );
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({
@@ -58,7 +66,9 @@ describe('should resolve', () => {
     const error = null;
     const response = 'myhost.name';
 
-    const resolveCname = jest.fn().mockImplementation((host, cb) => cb(error, response));
+    const resolveCname = jest
+      .fn()
+      .mockImplementation((host, callback) => callback(error, response));
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({
@@ -78,7 +88,9 @@ describe('should resolve', () => {
     const error = null;
     const response = 'mynshost.name';
 
-    const resolveNs = jest.fn().mockImplementation((host, cb) => cb(error, response));
+    const resolveNs = jest
+      .fn()
+      .mockImplementation((host, callback) => callback(error, response));
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({
@@ -98,7 +110,9 @@ describe('should resolve', () => {
     const error = null;
     const response = 'mynshost.name';
 
-    const resolvePtr = jest.fn().mockImplementation((host, cb) => cb(error, response));
+    const resolvePtr = jest
+      .fn()
+      .mockImplementation((host, callback) => callback(error, response));
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({
@@ -118,7 +132,9 @@ describe('should resolve', () => {
     const error = null;
     const response = 'mynshost.name';
 
-    const resolveMx = jest.fn().mockImplementation((host, cb) => cb(error, response));
+    const resolveMx = jest
+      .fn()
+      .mockImplementation((host, callback) => callback(error, response));
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({
@@ -138,7 +154,9 @@ describe('should resolve', () => {
     const error = null;
     const response = 'mynshost.name';
 
-    const resolveSoa = jest.fn().mockImplementation((host, cb) => cb(error, response));
+    const resolveSoa = jest
+      .fn()
+      .mockImplementation((host, callback) => callback(error, response));
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({
@@ -158,7 +176,9 @@ describe('should resolve', () => {
     const error = null;
     const response = 'mynshost.name';
 
-    const resolveSrv = jest.fn().mockImplementation((host, cb) => cb(error, response));
+    const resolveSrv = jest
+      .fn()
+      .mockImplementation((host, callback) => callback(error, response));
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({
@@ -178,7 +198,9 @@ describe('should resolve', () => {
     const error = null;
     const response = 'mynshost.name';
 
-    const resolveTxt = jest.fn().mockImplementation((host, cb) => cb(error, response));
+    const resolveTxt = jest
+      .fn()
+      .mockImplementation((host, callback) => callback(error, response));
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({
@@ -198,7 +220,11 @@ describe('should resolve', () => {
     const error = null;
     const response = 'mynshost.name';
 
-    const resolve = jest.fn().mockImplementation((host, rrtype, cb) => cb(error, response));
+    const resolve = jest
+      .fn()
+      .mockImplementation((host, rrtype, callback) =>
+        callback(error, response),
+      );
 
     beforeAll(() => {
       DNSCrypt.mockImplementation(() => ({

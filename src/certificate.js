@@ -1,11 +1,11 @@
 'use strict';
 
+const debug = require('util').debuglog('dnscrypt');
 const nacl = require('tweetnacl');
 const {
   decode,
   types: { uint32be, uint16be, buffer },
 } = require('binary-data');
-const debug = require('util').debuglog('dnscrypt');
 
 module.exports = {
   validate,
@@ -13,7 +13,7 @@ module.exports = {
   validateCertificate,
 };
 
-const CERT_MAGIC = 0x444e5343;
+const CERT_MAGIC = 0x44_4e_53_43;
 
 const EncodedCertificate = {
   certMagic: uint32be,
@@ -64,11 +64,16 @@ function validate(certificate, signed, publicKey) {
     return false;
   }
 
-  if (Buffer.compare(certificate.clientMagic, certificate.resolverPk.slice(0, 8)) !== 0) {
+  if (
+    Buffer.compare(
+      certificate.clientMagic,
+      certificate.resolverPk.subarray(0, 8),
+    ) !== 0
+  ) {
     return false;
   }
 
-  const tsnow = (Date.now() / 1e3) >>> 0;
+  const tsnow = Math.trunc(Date.now() / 1e3);
 
   if (!(certificate.ts.start <= tsnow && certificate.ts.end >= tsnow)) {
     return false;
@@ -123,7 +128,7 @@ function validateCertificate(response, resolver) {
   }
 
   const record = response.answers.find(
-    (answer) => answer.type === 'TXT' && answer.name === resolver.providerName
+    (answer) => answer.type === 'TXT' && answer.name === resolver.providerName,
   );
 
   if (!record) {
@@ -131,7 +136,9 @@ function validateCertificate(response, resolver) {
   }
 
   /** @type {Buffer[]} */
-  const encodedCertificates = Array.isArray(record.data) ? record.data : [record.data];
+  const encodedCertificates = Array.isArray(record.data)
+    ? record.data
+    : [record.data];
 
   if (encodedCertificates.length === 0) {
     throw new Error('Invalid DNS response');
@@ -140,14 +147,6 @@ function validateCertificate(response, resolver) {
   // Resolver public key.
   const publicKey = Buffer.from(resolver.pk, 'hex');
 
-  const reducer = (previous, { certificate }) => {
-    if (!previous) {
-      return certificate;
-    }
-
-    return certificate.serial > previous.serial ? certificate : previous;
-  };
-
   const mapper = (bytes) => {
     const certificate = parse(bytes);
 
@@ -155,7 +154,7 @@ function validateCertificate(response, resolver) {
       return null;
     }
 
-    const signed = bytes.slice(4 + 2 + 2 + 64);
+    const signed = bytes.subarray(4 + 2 + 2 + 64);
 
     return {
       certificate,
@@ -163,11 +162,23 @@ function validateCertificate(response, resolver) {
     };
   };
 
-  const remoteCertificate = encodedCertificates
+  const validCertificates = encodedCertificates
     .map((bytes) => mapper(bytes))
     .filter(Boolean)
-    .filter(({ certificate, signed }) => validate(certificate, signed, publicKey))
-    .reduce(reducer, null);
+    .filter(({ certificate, signed }) =>
+      validate(certificate, signed, publicKey),
+    );
+
+  let remoteCertificate = null;
+
+  for (const { certificate } of validCertificates) {
+    if (
+      remoteCertificate === null ||
+      certificate.serial > remoteCertificate.serial
+    ) {
+      remoteCertificate = certificate;
+    }
+  }
 
   if (remoteCertificate === null) {
     throw new Error('No valid certificates');
