@@ -1,25 +1,34 @@
 import { debuglog } from 'node:util';
 import nacl from 'tweetnacl';
-import { decode, types } from 'binary-data';
+import { BinaryReader } from './binary-reader.js';
 
 const debug = debuglog('dnscrypt');
-const { uint32be, uint16be, buffer } = types;
 
 const CERT_MAGIC = 0x44_4e_53_43;
 
-const EncodedCertificate = {
-  certMagic: uint32be,
-  esVersion: uint16be,
-  minProtocol: uint16be,
-  signature: buffer(64),
-  resolverPk: buffer(32),
-  clientMagic: buffer(8),
-  serial: uint32be,
-  ts: {
-    start: uint32be,
-    end: uint32be,
-  },
-};
+/**
+ * Parse the buffer into Certificate message.
+ * @param {Buffer} message
+ * @returns {Certificate}
+ */
+function parseCertificate(message) {
+  const cursor = new BinaryReader(message);
+  const encodedCertificate = {
+    certMagic: cursor.u32be(),
+    esVersion: cursor.u16be(),
+    minProtocol: cursor.u16be(),
+    signature: cursor.bytes(64),
+    resolverPk: cursor.bytes(32),
+    clientMagic: cursor.bytes(8),
+    serial: cursor.u32be(),
+    ts: {
+      start: cursor.u32be(),
+      end: cursor.u32be(),
+    },
+  };
+
+  return encodedCertificate;
+}
 
 /**
  * @typedef {Object} Certificate
@@ -81,17 +90,13 @@ function validate(certificate, signed, publicKey) {
 
 /**
  * Parse certificate.
- * @param {Buffer} encodedCertificate
+ * @param {Buffer} message
  * @returns {Certificate}
  */
-function parse(encodedCertificate) {
-  if (!Buffer.isBuffer(encodedCertificate)) {
-    return null;
-  }
-
+function parse(message) {
   try {
     /** @type {Certificate} */
-    const certificate = decode(encodedCertificate, EncodedCertificate);
+    const certificate = parseCertificate(message);
 
     return certificate;
   } catch (error) {
