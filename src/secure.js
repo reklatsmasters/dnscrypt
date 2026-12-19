@@ -1,26 +1,15 @@
 import { randomFillSync } from 'node:crypto';
 import nacl from 'tweetnacl';
-import { decode, createDecode, types } from 'binary-data';
 import { padRight, unpadRight } from './utils.js';
-
-const { uint32be, buffer } = types;
+import { BinaryReader, DecodeError } from './binary-reader.js';
 
 const MIN_QUERY_SIZE = 256;
 const SERV_MAGIC_HIGH = 0x72_36_66_6e;
 const SERV_MAGIC_LOW = 0x76_57_6a_38;
 const { nonceLength } = nacl.box;
 const halfNonceLength = Math.trunc(nonceLength / 2);
-const minDNSPacketSize = 12 + 5;
-const headerLength = 8 + nonceLength; // Magic + nonce
-const minResponseLength = headerLength + minDNSPacketSize;
-
-const EncryptedHeader = {
-  magic: {
-    high: uint32be,
-    low: uint32be,
-  },
-  nonce: buffer(nonceLength), // Client (1/2) + server (1/2)
-};
+const MIN_RESPONSE_LENGTH = 32 + 16 + 12 + 1; // 61 байт
+const MAX_RESPONSE_LENGTH = 4096;
 
 /**
  * Internal class to store encrypted queries.
@@ -62,7 +51,7 @@ class EncryptedAnswer {
  * @returns {boolean}
  */
 function isEnough(data) {
-  return data.length >= minResponseLength;
+  return data.length >= MIN_RESPONSE_LENGTH;
 }
 
 /**
@@ -88,23 +77,31 @@ function encrypt(query, certificate) {
 }
 
 /**
- * Parse encrypted DNS packet.
+ * Parse header of the encrypted DNS packet.
  * @param {Buffer} message
  * @returns {EncryptedAnswer}
  */
-function parse(message) {
-  const rstream = createDecode(message);
-  const response = decode(rstream, EncryptedHeader);
-  const encrypted = message.subarray(headerLength);
+function decode(message) {
+  const cursor = new BinaryReader(message);
 
   if (
-    response.magic.high !== SERV_MAGIC_HIGH &&
-    response.magic.low !== SERV_MAGIC_LOW
+    message.length < MIN_RESPONSE_LENGTH ||
+    message.length >= MAX_RESPONSE_LENGTH
   ) {
-    throw new Error('Invalid magic header');
+    throw new DecodeError('Invalid answer');
   }
 
-  return new EncryptedAnswer(encrypted, response.nonce);
+  const magicHigh = cursor.u32be();
+  const magicLow = cursor.u32be();
+
+  if (magicHigh !== SERV_MAGIC_HIGH || magicLow !== SERV_MAGIC_LOW) {
+    throw new DecodeError('Invalid magic header');
+  }
+
+  const nonce = cursor.bytes(nonceLength);
+  const encrypted = cursor.rest();
+
+  return new EncryptedAnswer(encrypted, nonce);
 }
 
 /**
@@ -128,12 +125,4 @@ function decrypt(query, answer) {
   return unpadRight(bufview);
 }
 
-export {
-  isEnough,
-  encrypt,
-  parse,
-  parse as decode,
-  decrypt,
-  EncryptedQuery,
-  EncryptedAnswer,
-};
+export { isEnough, encrypt, decode, decrypt, EncryptedQuery, EncryptedAnswer };
