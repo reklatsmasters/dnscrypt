@@ -1,5 +1,3 @@
-'use strict';
-
 const isLegalPort = (port) =>
   typeof port === 'number' && port > 0 && port < 0xff_ff;
 
@@ -110,7 +108,7 @@ function random(minimum, maximum) {
   return Math.floor(Math.random() * (maximum - minimum + 1) + minimum);
 }
 
-module.exports = {
+export {
   padLength,
   padRight,
   unpadRight,

@@ -1,8 +1,6 @@
-'use strict';
-
-const dnsstamp = require('dnsstamp').DNSStamp;
-const DNSCrypt = require('./dnscrypt');
-const { checkHostname, checkCallback } = require('./utils');
+import { DNSStamp } from 'dnsstamp';
+import DNSCrypt from './dnscrypt.js';
+import { checkHostname, checkCallback } from './utils.js';
 
 /**
  * Create promise for async answer.
@@ -47,7 +45,7 @@ class Resolver {
    * @returns {DNSStamp[]}
    */
   getServers() {
-    return [dnsstamp.parse(this.#dnscrypt.session.sdns)];
+    return [DNSStamp.parse(this.#dnscrypt.session.sdns)];
   }
 
   /**
@@ -299,7 +297,4 @@ function createResolver(options = {}) {
   return new Resolver(options);
 }
 
-module.exports = {
-  createResolver,
-  Resolver,
-};
+export { createResolver, Resolver };

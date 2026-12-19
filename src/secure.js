@@ -1,13 +1,9 @@
-'use strict';
+import { randomFillSync } from 'node:crypto';
+import nacl from 'tweetnacl';
+import { decode, createDecode, types } from 'binary-data';
+import { padRight, unpadRight } from './utils.js';
 
-const { randomFillSync } = require('crypto');
-const nacl = require('tweetnacl');
-const {
-  decode,
-  createDecode,
-  types: { uint32be, buffer },
-} = require('binary-data');
-const { padRight, unpadRight } = require('./utils');
+const { uint32be, buffer } = types;
 
 const MIN_QUERY_SIZE = 256;
 const SERV_MAGIC_HIGH = 0x72_36_66_6e;
@@ -132,11 +128,11 @@ function decrypt(query, answer) {
   return unpadRight(bufview);
 }
 
-module.exports = {
+export {
   isEnough,
   encrypt,
   parse,
-  decode: parse,
+  parse as decode,
   decrypt,
   EncryptedQuery,
   EncryptedAnswer,

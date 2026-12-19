@@ -1,8 +1,6 @@
-'use strict';
-
-const assert = require('node:assert');
-const { test } = require('node:test');
-const { TimedQueue } = require('../src/timed-queue');
+import assert from 'node:assert';
+import { test } from 'node:test';
+import { TimedQueue } from '../src/timed-queue.js';
 
 test('should add data', () => {
   const storage = new TimedQueue(1e3);

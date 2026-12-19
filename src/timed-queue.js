@@ -1,7 +1,5 @@
-'use strict';
-
-const Emitter = require('events');
-const uset = require('unordered-set');
+import { EventEmitter as Emitter } from 'node:events';
+import uset from 'unordered-set';
 
 /**
  * Smart storage for pending queries.
@@ -118,6 +116,4 @@ class TimedQueue extends Emitter {
   }
 }
 
-module.exports = {
-  TimedQueue,
-};
+export { TimedQueue };

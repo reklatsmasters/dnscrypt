@@ -1,12 +1,10 @@
-'use strict';
-
-const nanoresource = require('nanoresource/emitter');
-const dns = require('dns-packet');
-const { validateCertificate } = require('../certificate');
-const secure = require('../secure');
-const { TimedQueue } = require('../timed-queue');
-const { AsyncQuery, random } = require('../utils');
-const UDPSocket = require('./udp-socket');
+import nanoresource from 'nanoresource/emitter.js';
+import dns from 'dns-packet';
+import { validateCertificate } from '../certificate.js';
+import * as secure from '../secure.js';
+import { TimedQueue } from '../timed-queue.js';
+import { AsyncQuery, random } from '../utils.js';
+import UDPSocket from './udp-socket.js';
 
 /**
  * @typedef {Object} UDPClientOptions
@@ -16,7 +14,7 @@ const UDPSocket = require('./udp-socket');
 /**
  * DNSCrypt UDP client abstraction.
  */
-module.exports = class UDPClient extends nanoresource {
+export default class UDPClient extends nanoresource {
   /**
    * @class {UDPClient}
    * @param {UDPClientOptions} options
@@ -262,9 +260,7 @@ module.exports = class UDPClient extends nanoresource {
         return box.callback(error);
       }
 
-      // TODO: on decryption error we should continue waiting for valid answer.
-
       box.callback(null, decrypted);
     });
   }
-};
+}

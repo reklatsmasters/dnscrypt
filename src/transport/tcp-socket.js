@@ -1,8 +1,6 @@
-'use strict';
-
-const net = require('net');
-const nanoresource = require('nanoresource/emitter');
-const { isLegalPort } = require('../utils');
+import net from 'node:net';
+import nanoresource from 'nanoresource/emitter.js';
+import { isLegalPort } from '../utils.js';
 
 /**
  * @typedef {Object} TCPSocketOptions
@@ -13,7 +11,7 @@ const { isLegalPort } = require('../utils');
 /**
  * TCP socket abstraction.
  */
-module.exports = class TCPSocket extends nanoresource {
+export default class TCPSocket extends nanoresource {
   /**
    * @class {TCPSocket}
    * @param {TCPSocketOptions} options
@@ -94,4 +92,4 @@ module.exports = class TCPSocket extends nanoresource {
       });
     });
   }
-};
+}

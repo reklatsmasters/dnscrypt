@@ -1,9 +1,7 @@
-'use strict';
-
-const dgram = require('dgram');
-const { isIP, isIPv4 } = require('net');
-const nanoresource = require('nanoresource/emitter');
-const { isLegalPort } = require('../utils');
+import dgram from 'node:dgram';
+import { isIP, isIPv4 } from 'node:net';
+import nanoresource from 'nanoresource/emitter.js';
+import { isLegalPort } from '../utils.js';
 
 /**
  * @typedef {Object} UDPSocketOptions
@@ -14,7 +12,7 @@ const { isLegalPort } = require('../utils');
 /**
  * UDP socket abstraction.
  */
-module.exports = class UDPSocket extends nanoresource {
+export default class UDPSocket extends nanoresource {
   /**
    * @class {UDPSocket}
    * @param {UDPSocketOptions} opts
@@ -115,4 +113,4 @@ module.exports = class UDPSocket extends nanoresource {
       });
     });
   }
-};
+}

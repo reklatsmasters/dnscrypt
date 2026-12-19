@@ -1,11 +1,9 @@
-'use strict';
-
-const Emitter = require('events');
-const RuntimeProcess = require('process');
-const rrtypes = require('dns-packet/types');
-const { Session } = require('./session');
-const UDPClient = require('./transport/udp-client');
-const TCPClient = require('./transport/tcp-client');
+import { EventEmitter as Emitter } from 'node:events';
+import RuntimeProcess from 'node:process';
+import rrtypes from 'dns-packet/types.js';
+import { Session } from './session.js';
+import UDPClient from './transport/udp-client.js';
+import TCPClient from './transport/tcp-client.js';
 
 const upper = (s) => s.toUpperCase();
 const lower = (s) => s.toLowerCase();
@@ -13,7 +11,7 @@ const lower = (s) => s.toLowerCase();
 /**
  * DNSCrypt client.
  */
-module.exports = class DNSCrypt extends Emitter {
+export default class DNSCrypt extends Emitter {
   /**
    * @class {DNSCrypt}
    * @param {Object} options
@@ -400,7 +398,7 @@ module.exports = class DNSCrypt extends Emitter {
 
     this.lookup(hostname, rrtype, true, callback);
   }
-};
+}
 
 /**
  * @private

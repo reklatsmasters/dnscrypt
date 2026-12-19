@@ -1,9 +1,7 @@
-'use strict';
-
-const assert = require('node:assert');
-const test = require('node:test');
-const UDPClient = require('../src/transport/udp-client');
-const { Session } = require('../src/session');
+import assert from 'node:assert';
+import { test } from 'node:test';
+import UDPClient from '../src/transport/udp-client.js';
+import { Session } from '../src/session.js';
 
 test('should work', { timeout: 10_000 }, async () => {
   const session = new Session();

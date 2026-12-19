@@ -1,8 +1,6 @@
-'use strict';
-
-const assert = require('node:assert');
-const { test } = require('node:test');
-const { padLength, padRight, unpadRight } = require('../src/utils');
+import assert from 'node:assert';
+import { test } from 'node:test';
+import { padLength, padRight, unpadRight } from '../src/utils.js';
 
 test('pad length', () => {
   assert.strictEqual(padLength(Buffer.allocUnsafe(5), 5, 5), 0);

@@ -1,9 +1,7 @@
-'use strict';
-
-const assert = require('node:assert');
-const dgram = require('node:dgram');
-const { after, before, describe, it } = require('node:test');
-const UDPSocket = require('../src/transport/udp-socket');
+import assert from 'node:assert';
+import dgram from 'node:dgram';
+import { after, before, describe, it } from 'node:test';
+import UDPSocket from '../src/transport/udp-socket.js';
 
 describe('udp socket', () => {
   const target = dgram.createSocket('udp4');

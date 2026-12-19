@@ -1,11 +1,9 @@
-'use strict';
-
-const nanoresource = require('nanoresource/emitter');
-const dns = require('dns-packet');
-const { AsyncQuery, random } = require('../utils');
-const secure = require('../secure');
-const { TimedQueue } = require('../timed-queue');
-const TCPSocket = require('./tcp-socket');
+import nanoresource from 'nanoresource/emitter.js';
+import dns from 'dns-packet';
+import { AsyncQuery, random } from '../utils.js';
+import * as secure from '../secure.js';
+import { TimedQueue } from '../timed-queue.js';
+import TCPSocket from './tcp-socket.js';
 
 /**
  * @typedef {Object} TCPClientOptions
@@ -21,7 +19,7 @@ const TCPSocket = require('./tcp-socket');
 /**
  * DNSCrypt TCP client abstraction.
  */
-module.exports = class TCPClient extends nanoresource {
+export default class TCPClient extends nanoresource {
   /**
    * @class {TCPClient}
    * @param {TCPClientOptions} options
@@ -137,8 +135,6 @@ module.exports = class TCPClient extends nanoresource {
         return box.callback(error);
       }
 
-      // TODO: on decryption error we should continue waiting for valid answer.
-
       box.callback(null, decrypted);
     });
   }
@@ -242,4 +238,4 @@ module.exports = class TCPClient extends nanoresource {
       this.queue.push(new AsyncQuery(request, callback));
     });
   }
-};
+}

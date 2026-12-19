@@ -1,17 +1,9 @@
-'use strict';
+import { debuglog } from 'node:util';
+import nacl from 'tweetnacl';
+import { decode, types } from 'binary-data';
 
-const debug = require('util').debuglog('dnscrypt');
-const nacl = require('tweetnacl');
-const {
-  decode,
-  types: { uint32be, uint16be, buffer },
-} = require('binary-data');
-
-module.exports = {
-  validate,
-  parse,
-  validateCertificate,
-};
+const debug = debuglog('dnscrypt');
+const { uint32be, uint16be, buffer } = types;
 
 const CERT_MAGIC = 0x44_4e_53_43;
 
@@ -188,3 +180,5 @@ function validateCertificate(response, resolver) {
 
   return remoteCertificate;
 }
+
+export { validate, parse, validateCertificate };

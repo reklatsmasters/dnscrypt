@@ -1,11 +1,9 @@
-'use strict';
-
-const assert = require('node:assert');
-const { describe, test } = require('node:test');
-const dgram = require('dgram');
-const packet = require('dns-packet');
-const nacl = require('tweetnacl');
-const { parse, validate } = require('../src/certificate');
+import assert from 'node:assert';
+import { describe, test } from 'node:test';
+import dgram from 'node:dgram';
+import packet from 'dns-packet';
+import nacl from 'tweetnacl';
+import { parse, validate } from '../src/certificate.js';
 
 /**
  * Convert a tweetnacl public key to a Buffer.

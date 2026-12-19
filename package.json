@@ -3,6 +3,7 @@
   "version": "0.1.1",
   "description": "DNSCrypt - authenticated and encrypted DNS client",
   "main": "src/index.js",
+  "type": "module",
   "scripts": {
     "lint": "npx xo",
     "test": "node --test",
@@ -44,11 +45,6 @@
     "node": ">=18"
   },
   "xo": {
-    "prettier": true,
-    "rules": {
-      "unicorn/prefer-module": "off",
-      "import/extensions": "off",
-      "unicorn/prefer-node-protocol": "off"
-    }
+    "prettier": true
   }
 }

@@ -1,9 +1,7 @@
-'use strict';
-
-const assert = require('node:assert');
-const net = require('node:net');
-const { after, before, describe, it } = require('node:test');
-const TCPSocket = require('../src/transport/tcp-socket');
+import assert from 'node:assert';
+import net from 'node:net';
+import { after, before, describe, it } from 'node:test';
+import TCPSocket from '../src/transport/tcp-socket.js';
 
 describe('tcp socket', () => {
   const target = net.createServer();

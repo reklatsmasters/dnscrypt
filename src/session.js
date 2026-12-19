@@ -1,23 +1,23 @@
-'use strict';
+import { EventEmitter as Emitter } from 'node:events';
+import RuntimeProcess from 'node:process';
+import { debuglog } from 'node:util';
+import { DNSStamp } from 'dnsstamp';
 
-const Emitter = require('events');
-const RuntimeProcess = require('process');
-const debug = require('util').debuglog('dnscrypt');
-const dnsstamp = require('dnsstamp').DNSStamp;
+const debug = debuglog('dnscrypt');
 
 const { DNSCRYPT_RESOLVER } = RuntimeProcess.env;
 
 // Default is quad9 - no-dnssec, no-log, no-filter resolver.
-const DEFAULT_RESOLVER =
+const QUAD9_RESOLVER =
   'sdns://AQYAAAAAAAAADTkuOS45LjEwOjg0NDMgZ8hHuMh1jNEgJFVDvnVnRt803x2EwAuMRwNo34Idhj4ZMi5kbnNjcnlwdC1jZXJ0LnF1YWQ5Lm5ldA';
-let MAIN_RESOLVER = DEFAULT_RESOLVER;
+let MAIN_RESOLVER = QUAD9_RESOLVER;
 
 const DEFAULT_TIMEOUT = 2e3;
 
 // Set up resolver from env.
 if (typeof DNSCRYPT_RESOLVER === 'string') {
   try {
-    dnsstamp.parse(DNSCRYPT_RESOLVER);
+    DNSStamp.parse(DNSCRYPT_RESOLVER);
     MAIN_RESOLVER = DNSCRYPT_RESOLVER;
     debug('set up resolver from env');
   } catch (error) {
@@ -47,7 +47,7 @@ class Session extends Emitter {
    */
   setResolver(sdns) {
     this.sdns = sdns;
-    this.resolver = dnsstamp.parse(sdns);
+    this.resolver = DNSStamp.parse(sdns);
 
     const [address, port = 443] = this.resolver.addr.split(':');
     this.serverAddress = address;
@@ -57,8 +57,6 @@ class Session extends Emitter {
   }
 }
 
-module.exports = {
-  Session,
-  DEFAULT_RESOLVER: MAIN_RESOLVER,
-  DEFAULT_TIMEOUT,
-};
+const DEFAULT_RESOLVER = MAIN_RESOLVER;
+
+export { Session, DEFAULT_RESOLVER, DEFAULT_TIMEOUT };
